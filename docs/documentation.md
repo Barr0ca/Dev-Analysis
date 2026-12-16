@@ -4,9 +4,9 @@ Projeto da disciplina de Análise de Dados, desenvolvido em dupla por **Ian de A
 
 ## Objetivo
 
-Este estudo pretende analisar dados de 4.500 estudantes, do ensino médio à pós-graduação, para investigar se o maior tempo diário de uso de redes sociais está associado a um menor índice de saúde mental. Busca-se medir a intensidade dessa relação e verificar se ela se mantém ao considerar fatores como idade, gênero e nível acadêmico.
+Este estudo analisa dados de 4.500 estudantes, do ensino médio à pós-graduação, para identificar perfis de uso de redes sociais e comparar métodos de aprendizado de máquina na previsão do impacto geral (`Overall_Impact`, com as classes `Beneficial`, `Neutral` e `Negative`).
 
-O atributo alvo é o `Mental_Health_Index` (índice de saúde mental). Ele será analisado em função do tempo diário de uso de redes sociais (`Daily_Usage_Hours`), que é o principal atributo explicativo. Idade (`Age`), gênero (`Gender`) e nível acadêmico (`Academic_Level`) entram como fatores de controle.
+Dois tipos de aprendizado de máquina são aplicados às mesmas sete medidas numéricas (`Age`, `Daily_Usage_Hours`, `Weekend_Extra_Hours`, `Sleep_Duration_Hours`, `Sleep_Quality_Score`, `Perceived_Stress_Score` e `Academic_Performance_GPA`): o agrupamento (`KMeans` e agrupamento hierárquico com ligação de Ward) e a classificação (Naive Bayes gaussiano, árvore de decisão, k-NN, MLP e SVM). Os classificadores são comparados por validação cruzada de cinco partes, e as diferenças entre eles são avaliadas pelo teste de Friedman e pelo diagrama de diferença crítica. `Mental_Health_Index` e `Student_ID` não entram nos modelos.
 
 ## Conjunto de dados
 
@@ -23,7 +23,7 @@ No arquivo local não há valores ausentes em `Mental_Health_Index` nem em `Dail
 | `Gender`                      | Categórico | Gênero informado: Female, Male, Non-Binary, Prefer not to say                                |
 | `Academic_Level`              | Categórico | Nível acadêmico: High School, Undergraduate ou Postgraduate                                  |
 | `Primary_Platform`            | Categórico | Plataforma mais usada: Instagram, TikTok, YouTube, Snapchat, X (Twitter), Reddit ou LinkedIn |
-| `Daily_Usage_Hours`           | Numérico   | Tempo médio diário em redes sociais, em horas. Atributo explicativo principal                |
+| `Daily_Usage_Hours`           | Numérico   | Tempo médio diário em redes sociais, em horas                                                |
 | `Weekend_Extra_Hours`         | Numérico   | Horas extras de tela nos fins de semana, em relação aos dias de semana                       |
 | `Device_Type`                 | Categórico | Dispositivo principal: Smartphone, Laptop/PC ou Tablet                                       |
 | `Sleep_Duration_Hours`        | Numérico   | Duração média do sono por noite, em horas                                                    |
@@ -31,7 +31,7 @@ No arquivo local não há valores ausentes em `Mental_Health_Index` nem em `Dail
 | `Late_Night_Usage`            | Booleano   | Uso frequente de tela depois da meia-noite                                                   |
 | `Social_Comparison_Frequency` | Categórico | Frequência de comparação social: Never, Rarely, Sometimes, Frequently ou Always              |
 | `Perceived_Stress_Score`      | Numérico   | Estresse percebido na escala PSS, de 0 a 40                                                  |
-| `Mental_Health_Index`         | Inteiro    | Índice composto de bem-estar. No arquivo, de 32 a 98. **Atributo alvo**                      |
+| `Mental_Health_Index`         | Inteiro    | Índice composto de bem-estar. No arquivo, de 32 a 98                                            |
 | `Academic_Performance_GPA`    | Numérico   | GPA acumulado. No arquivo, de 1,9 a 4,0                                                      |
 | `Overall_Impact`              | Categórico | Classificação do impacto geral: Beneficial, Neutral ou Negative                              |
 
@@ -53,7 +53,7 @@ As colunas numéricas estão em escalas diferentes: idade de 15 a 26 anos, horas
 
 Registro de 1 de novembro de 2026. A etapa de agrupamento foi implementada em `src/clustering/grouping.py` e é chamada pelo `main.py` depois do pré-processamento inicial.
 
-Para formar os grupos, são utilizadas as colunas numéricas `Age`, `Daily_Usage_Hours`, `Weekend_Extra_Hours`, `Sleep_Duration_Hours`, `Sleep_Quality_Score`, `Perceived_Stress_Score` e `Academic_Performance_GPA`. `Student_ID` não participa dos cálculos porque é apenas um identificador. `Mental_Health_Index` também não entra nas variáveis do agrupamento, pois é o atributo-alvo principal do estudo.
+Para formar os grupos, são utilizadas as colunas numéricas `Age`, `Daily_Usage_Hours`, `Weekend_Extra_Hours`, `Sleep_Duration_Hours`, `Sleep_Quality_Score`, `Perceived_Stress_Score` e `Academic_Performance_GPA`. `Student_ID` não participa dos cálculos porque é apenas um identificador. `Mental_Health_Index` também não entra nas variáveis do agrupamento.
 
 Os valores ausentes de estresse e GPA são preenchidos com a média truncada por idade. Em seguida, as variáveis são padronizadas com `StandardScaler`, evitando que uma coluna com escala maior domine o cálculo das distâncias.
 
@@ -62,13 +62,15 @@ São aplicados dois algoritmos de agrupamento:
 1. `KMeans`, um algoritmo particional baseado em centroides;
 2. `AgglomerativeClustering`, um algoritmo hierárquico.
 
-O `KMeans` é testado com valores de `k` entre 2 e 6. O valor escolhido é aquele que apresenta o maior `Silhouette Score`. Esse mesmo número de grupos é utilizado no agrupamento hierárquico para permitir a comparação entre os algoritmos.
+O `KMeans` é testado com valores de `k` entre 2 e 6, com `init="k-means++"`, `n_init=20` e `random_state=42`. O valor escolhido é aquele que apresenta o maior `Silhouette Score` (`k = 2`, com 0,2993). O modelo final repete o `KMeans` com esse `k`, `n_init=50`, `max_iter=500` e a mesma semente. O número de grupos é o mesmo no agrupamento hierárquico, que usa `linkage="ward"` (distância euclidiana), para permitir a comparação entre os algoritmos.
 
 A avaliação dos grupos utiliza as métricas internas `Silhouette Score`, `Calinski-Harabasz` e `Davies-Bouldin`. Também são calculadas as métricas externas `Adjusted Rand Index` e `Normalized Mutual Information`, comparando os agrupamentos com a rotulação existente na coluna `Overall_Impact`.
 
 `Overall_Impact` não é utilizado como entrada dos algoritmos. Ele é reservado como rótulo externo e possui as classes `Beneficial`, `Neutral` e `Negative`. A comparação também é apresentada em duas tabelas cruzadas: uma entre `Overall_Impact` e os clusters do `KMeans`, e outra entre `Overall_Impact` e os clusters do algoritmo hierárquico.
 
 Além das métricas, é calculado o perfil médio dos clusters do `KMeans` para as variáveis utilizadas no agrupamento. Esse perfil permite interpretar as características de cada grupo, como tempo de uso, duração do sono, estresse e desempenho acadêmico.
+
+Resultados: o maior `Silhouette Score` foi 0,2993, em `k = 2`, que também teve o maior `Calinski-Harabasz` (2.307,90), o menor `Davies-Bouldin` (1,2769) e o maior `Adjusted Rand Index` (0,4106). A `Normalized Mutual Information` foi um pouco maior em `k = 3` (0,3859 contra 0,3778). Com `k = 2`, o hierárquico teve silhueta 0,2442, `Calinski-Harabasz` 1.829,67, `Davies-Bouldin` 1,4573, ARI 0,2505 e NMI 0,2421. No perfil médio do `KMeans`, o grupo 0 reúne maior uso diário (7,94 horas), menos sono (5,56 horas), pior qualidade do sono (1,48), mais estresse (20,02) e GPA mais baixo (3,08), e o grupo 1 inverte esse perfil (3,92 horas, 7,30 horas, 2,99, 10,12 e 3,61). Os 165 registros `Negative` ficam no grupo 0 nos dois algoritmos.
 
 Ordem executada por `python main.py`, na raiz do projeto:
 
@@ -81,12 +83,15 @@ Ordem executada por `python main.py`, na raiz do projeto:
 7. Testar valores de `k` no `KMeans`
 8. Executar o `KMeans` e o agrupamento hierárquico
 9. Calcular as métricas e comparar os clusters com `Overall_Impact`
+10. Executar o Naive Bayes, a árvore de decisão, o k-NN, a MLP e o SVM, cada um com validação cruzada, e gravar os gráficos da classificação
+11. Calcular o teste de Friedman e gravar o diagrama de diferença crítica
+12. Imprimir no terminal os resultados do agrupamento
 
 ## Classificação com Naive Bayes
 
 Registro de 9 de novembro de 2026. A etapa foi implementada em `src/classifiers/naive_bayes.py` e é chamada pelo `main.py` depois do agrupamento.
 
-O atributo previsto é `Overall_Impact`, com as classes `Beneficial` (3.681 registros), `Neutral` (654) e `Negative` (165). As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com os vazios de estresse e de GPA preenchidos pela média truncada por idade e padronização com `StandardScaler`. `Student_ID` e `Mental_Health_Index` não entram, e a classe também não é usada como entrada.
+O atributo previsto é `Overall_Impact`, com as classes `Beneficial` (3.681 registros), `Neutral` (654) e `Negative` (165). As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com os vazios de estresse e de GPA preenchidos pela média truncada por idade. É usada a primeira saída da função, na escala original, sem padronizar. `Student_ID` e `Mental_Health_Index` não entram, e a classe também não é usada como entrada.
 
 Os registros são divididos em treino e teste, com 33% para teste e `random_state=125`. Essa mesma divisão é usada nos outros classificadores, o que permite compará-los.
 
@@ -111,7 +116,7 @@ Os gráficos da classificação (contagem das classes, validação cruzada das c
 
 Registro de 15 de novembro de 2026. A etapa foi implementada em `src/classifiers/knn.py` e é chamada pelo `main.py` depois do Naive Bayes e da árvore de decisão. Os gráficos ficam em `knn_charts`, em `src/visualization/charts.py`.
 
-O atributo previsto é `Overall_Impact`. As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com média truncada por idade nos vazios e padronização com `StandardScaler`. A padronização importa porque o k-NN classifica pela distância euclidiana. `Student_ID` e `Mental_Health_Index` não entram.
+O atributo previsto é `Overall_Impact`. As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com média truncada por idade nos vazios. Como nos classificadores anteriores, é usada a primeira saída da função, na escala original, sem padronizar. Por isso a distância euclidiana do k-NN é calculada nessa escala. `Student_ID` e `Mental_Health_Index` não entram.
 
 O recorte é o mesmo dos outros classificadores: 33% dos registros para teste e `random_state=125`.
 
@@ -125,7 +130,7 @@ São gravados `reports/figures/knn_k_selection.png` (acurácia por `k`), `knn_cr
 
 Registro de 22 de novembro de 2026. A etapa foi implementada em `src/classifiers/mlp.py` e `src/classifiers/svm.py`, e é chamada pelo `main.py` depois do k-NN. Os gráficos ficam em `rna_svm_charts`, em `src/visualization/charts.py`.
 
-O atributo previsto é `Overall_Impact`. As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com média truncada por idade nos vazios. Diferente dos classificadores anteriores, aqui é usada a primeira saída da função, sem padronizar. A padronização com `StandardScaler` fica dentro de um `Pipeline`, antes do modelo, porque MLP e SVM são sensíveis à escala. Assim, a padronização é aprendida só nos dados de treino de cada parte da busca e da validação cruzada, sem vazamento. `Student_ID` e `Mental_Health_Index` não entram. O recorte é o mesmo dos outros classificadores: 33% dos registros para teste e `random_state=125`.
+O atributo previsto é `Overall_Impact`. As entradas vêm de `prepare_data`, em `src/clustering/grouping.py`: as sete colunas numéricas do agrupamento, com média truncada por idade nos vazios. Como nos classificadores anteriores, é usada a primeira saída da função, na escala original. Aqui, porém, a padronização com `StandardScaler` fica dentro de um `Pipeline`, antes do modelo, porque MLP e SVM são sensíveis à escala. Assim, a padronização é aprendida só nos dados de treino de cada parte da busca e da validação cruzada, sem vazamento. `Student_ID` e `Mental_Health_Index` não entram. O recorte é o mesmo dos outros classificadores: 33% dos registros para teste e `random_state=125`.
 
 A rede neural é o `MLPClassifier`, com `adam`, até 500 iterações e parada antecipada (20% do treino como validação interna e 20 iterações sem melhora). O `GridSearchCV` escolhe os hiperparâmetros só no recorte de treino, com 5 partes internas e acurácia como critério. A grade tem 48 combinações:
 
@@ -141,3 +146,17 @@ O SVM é o `SVC`, também com `GridSearchCV` (5 partes, acurácia). A grade tem 
 O desempenho de cada modelo é medido por `cross_val_score`, com 5 partes e acurácia, usando um modelo novo com os hiperparâmetros escolhidos sobre o conjunto inteiro. A MLP teve média 0,9596 e desvio-padrão 0,0057, e o SVM, 0,9633 e 0,0017. No recorte de teste, a acurácia foi 0,9401 na MLP e 0,9596 no SVM, e a ROC AUC (um contra os demais, média macro) foi 0,9912 e 0,9896. No SVM, a AUC usa a distância à fronteira de decisão em vez de probabilidades. Para comparação, o Naive Bayes teve média 0,9238, a árvore de decisão 0,9480 e o k-NN 0,9444.
 
 São gravados `reports/figures/models_cross_validation.png` (média e desvio dos cinco classificadores), `mlp_training.png` (perda e validação interna da MLP) e `mlp_svm_confusion_matrices.png` (matrizes do teste). O artigo da etapa está em `docs/article/rna_svm/rna_svm.tex`.
+
+## Comparação estatística dos classificadores
+
+Registro de 15 de dezembro de 2026. A etapa foi implementada em `src/visualization/critical_difference.py` e é chamada pelo `main.py` depois dos gráficos da MLP e do SVM, com as funções `critical_difference`, `critical_difference_chart` e `print_critical_difference`. Ela depende do `scipy`, listado em `requirements.txt`.
+
+As acurácias das cinco partes da validação cruzada (`scores`) dos cinco classificadores formam cinco blocos. Em cada bloco, a maior acurácia recebe posto 1 e os empates dividem os postos (`scipy.stats.rankdata`). O teste de Friedman (`scipy.stats.friedmanchisquare`) verifica se os classificadores têm desempenho equivalente. A diferença crítica do teste de Nemenyi, no nível de 5%, é `CD = q × √(k(k + 1) / 6N)`, em que `k` é o número de classificadores, `N` é o número de blocos e `q` vem da tabela de Nemenyi (2,728 para `k = 5`). O script cobre de 2 a 10 classificadores. Com `k = 5` e `N = 5`, `CD = 2,728`.
+
+O teste de Friedman rejeita a hipótese de desempenho igual (χ² = 19,19, 4 graus de liberdade, p = 0,0007). Os postos médios são 1,10 para o SVM, 1,90 para a MLP, 3,20 para a árvore de decisão, 3,80 para o k-NN e 5,00 para o Naive Bayes. As únicas separações acima da diferença crítica são as do Naive Bayes em relação ao SVM (3,90) e à MLP (3,10). SVM, MLP, árvore de decisão e k-NN não se separam entre si, e a árvore e o k-NN também não se separam do Naive Bayes. Como as cinco partes da validação cruzada compartilham dados de treino, o resultado é indicativo.
+
+O diagrama é gravado em `reports/figures/critical_difference.png`, com os melhores postos à direita e barras horizontais ligando os classificadores que o teste não separa.
+
+## Artigo científico
+
+Registro de 15 de dezembro de 2026. O artigo final reúne Introdução, Metodologia, Resultados e discussão, Conclusão e Referências, em documento à parte (Google Docs). Ele usa as figuras de `reports/figures/`: `comparison.png` (pré-processamento), `models_cross_validation.png` (validação cruzada dos cinco classificadores) e `critical_difference.png` (diagrama de diferença crítica). Os artigos de cada etapa, em `docs/article/`, documentam o pré-processamento, o agrupamento, a classificação, o k-NN e a MLP com SVM.

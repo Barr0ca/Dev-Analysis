@@ -13,6 +13,11 @@ from src.visualization.charts import (
     knn_charts,
     rna_svm_charts,
 )
+from src.visualization.critical_difference import (
+    critical_difference,
+    critical_difference_chart,
+    print_critical_difference,
+)
 
 
 def main():
@@ -86,6 +91,18 @@ def main():
     svm_result = svm_classifier(data)
     print("\nClassificador SVM executado com sucesso")
 
+    cd_result = critical_difference(
+        {
+            "Naive Bayes": nb_result["scores"],
+            "Árvore de decisão": tree_result["scores"],
+            "k-NN": knn_result["scores"],
+            "MLP": mlp_result["scores"],
+            "SVM": svm_result["scores"],
+        }
+    )
+    critical_difference_chart(cd_result)
+    print("Diagrama de diferença crítica gravado com sucesso")
+
     # Gráficos do MLP e do SVM e comparação entre os cinco classificadores
     rna_svm_charts(
         {
@@ -101,6 +118,8 @@ def main():
         svm_result["comparison"],
     )
     print("Gráficos do MLP e do SVM gravados com sucesso")
+
+    print_critical_difference(cd_result)
 
     print("\nResultados para escolha de k:")
     print(results)
